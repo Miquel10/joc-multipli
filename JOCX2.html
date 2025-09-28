@@ -1,0 +1,406 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joc de Multiplicacions de Futbol</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #e6ffe6; /* Very light green background */
+            color: #333;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            background-color: #fff;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        h1 {
+            color: #ff4500;
+            font-size: 2em;
+            margin: 10px 0;
+        }
+
+        #event-title {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.8em;
+            color: #ff4500;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        p {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        button {
+            background-color: #32cd32;
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.5em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #228b22;
+        }
+
+        #screen1 {
+            display: block;
+        }
+
+        #screen2 {
+            display: none;
+        }
+
+        .goal {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 100px);
+            background: url('https://png.pngtree.com/png-clipart/20230815/original/pngtree-soccer-goal-and-ball-icon-in-cartoon-style-on-a-white-background-picture-image_7976282.png') no-repeat center center;
+            background-size: cover;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-bottom: 50px;
+        }
+
+        .section {
+            width: 33%;
+            height: 80%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            background-color: transparent;
+        }
+
+        .section:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .left, .center, .right {
+            border: none;
+        }
+
+        #goalkeeper {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: auto;
+            animation: moveKeeper 3s infinite alternate ease-in-out;
+        }
+
+        @keyframes moveKeeper {
+            0% { transform: translateX(-70%); }
+            100% { transform: translateX(-30%); }
+        }
+
+        #ball {
+            position: absolute;
+            width: 50px;
+            height: auto;
+            display: none;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .shooting {
+            animation: shootBall 1s linear forwards;
+        }
+
+        @keyframes shootBall {
+            0% { bottom: -100px; transform: translateX(-50%) rotate(0deg); }
+            100% { bottom: 100px; transform: translateX(-50%) rotate(360deg); }
+        }
+
+        .feedback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            color: #ffd700;
+            animation: feedbackAnim 1s ease-out;
+            display: none;
+        }
+
+        @keyframes feedbackAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .show-feedback {
+            display: block;
+        }
+
+        #score {
+            font-size: 1.5em;
+            margin: 10px 0;
+        }
+
+        #champion {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 10;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #champion img {
+            max-width: 80%;
+            max-height: 80%;
+        }
+
+        #champion p {
+            color: white;
+            font-size: 2em;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5em; }
+            #event-title { font-size: 1.2em; }
+            p { font-size: 1em; }
+            button { font-size: 1.2em; padding: 10px; }
+            .section { font-size: 1.8em; }
+            .goal { height: calc(100vh - 80px); }
+            #goalkeeper { width: 80px; }
+            #ball { width: 40px; }
+            .feedback { font-size: 2em; }
+            #score { font-size: 1.2em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="event-title">IE GORNAL 2025</div>
+        <div id="screen1">
+            <h1>Joc de Multiplicacions de Futbol</h1>
+            <p>Tria la taula de multiplicar que vols practicar</p>
+            <div class="buttons">
+                <button onclick="selectTable(1)">1</button>
+                <button onclick="selectTable(2)">2</button>
+                <button onclick="selectTable(3)">3</button>
+                <button onclick="selectTable(4)">4</button>
+                <button onclick="selectTable(5)">5</button>
+                <button onclick="selectTable(6)">6</button>
+                <button onclick="selectTable(7)">7</button>
+                <button onclick="selectTable(8)">8</button>
+                <button onclick="selectTable(9)">9</button>
+                <button onclick="selectTable(10)">10</button>
+            </div>
+        </div>
+
+        <div id="screen2">
+            <h1 id="question"></h1>
+            <p id="score">Punts: 0 | Gols: 0</p>
+            <div class="goal">
+                <div class="section left" id="left" onclick="shootTo(this)"></div>
+                <div class="section center" id="center" onclick="shootTo(this)"></div>
+                <div class="section right" id="right" onclick="shootTo(this)"></div>
+                <img id="goalkeeper" src="https://png.pngtree.com/png-vector/20190119/ourmid/pngtree-open-hands-goalkeeper-cartoon-cartoon-goalkeeper-png-image_476975.jpg" alt="Porter">
+                <img id="ball" src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Soccer_ball_animated.svg/2048px-Soccer_ball_animated.svg.png" alt="Pilota">
+                <div class="feedback" id="feedback"></div>
+            </div>
+            <div id="champion">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/8/81/Coupe_Henri_Delaunay_2017.jpg" alt="Campió d'Europa">
+                <p>Felicitats! Campió d'Europa!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedTable = null;
+        let currentMultiplier = null;
+        let correctAnswer = null;
+        let isAnimating = false;
+        let score = 0;
+        let goals = 0;
+
+        function selectTable(table) {
+            selectedTable = table;
+            document.getElementById('screen1').style.display = 'none';
+            document.getElementById('screen2').style.display = 'block';
+            generateQuestion();
+            updateScore();
+        }
+
+        function generateQuestion() {
+            currentMultiplier = Math.floor(Math.random() * 10) + 1;
+            correctAnswer = selectedTable * currentMultiplier;
+            document.getElementById('question').textContent = `${selectedTable} x ${currentMultiplier} = ?`;
+
+            let wrong1 = correctAnswer + Math.floor(Math.random() * 5) - 2;
+            let wrong2 = correctAnswer + Math.floor(Math.random() * 5) - 2;
+            if (wrong1 <= 0) wrong1 = correctAnswer + 3;
+            if (wrong2 <= 0) wrong2 = correctAnswer + 4;
+
+            while (wrong1 === correctAnswer || wrong1 === wrong2) {
+                wrong1 = correctAnswer + Math.floor(Math.random() * 5) - 2;
+            }
+            while (wrong2 === correctAnswer || wrong2 === wrong1) {
+                wrong2 = correctAnswer + Math.floor(Math.random() * 5) - 2;
+            }
+
+            const options = [correctAnswer, wrong1, wrong2];
+            options.sort(() => Math.random() - 0.5);
+
+            document.getElementById('left').textContent = options[0];
+            document.getElementById('left').dataset.answer = options[0];
+            document.getElementById('center').textContent = options[1];
+            document.getElementById('center').dataset.answer = options[1];
+            document.getElementById('right').textContent = options[2];
+            document.getElementById('right').dataset.answer = options[2];
+        }
+
+        function shootTo(element) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const ball = document.getElementById('ball');
+            const goalRect = document.querySelector('.goal').getBoundingClientRect();
+            const elemRect = element.getBoundingClientRect();
+            const targetX = ((elemRect.left + elemRect.width / 2) - goalRect.left) / goalRect.width * 100;
+
+            ball.style.left = `${targetX}%`;
+            ball.style.display = 'block';
+            ball.style.bottom = '-100px';
+            ball.classList.add('shooting');
+
+            ball.style.animation = `shootBallTo${element.id} 1s linear forwards`;
+            document.styleSheets[0].insertRule(`@keyframes shootBallTo${element.id} {
+                0% { bottom: -100px; transform: translateX(-50%) rotate(0deg); left: 50%; }
+                100% { bottom: 100px; transform: translateX(-50%) rotate(360deg); left: ${targetX}%; }
+            }`);
+
+            setTimeout(() => {
+                checkAnswer(element);
+                ball.style.display = 'none';
+                ball.classList.remove('shooting');
+                isAnimating = false;
+            }, 1000);
+        }
+
+        function checkAnswer(element) {
+            const selected = parseInt(element.dataset.answer);
+            const feedback = document.getElementById('feedback');
+            if (selected === correctAnswer) {
+                feedback.textContent = 'GOL!';
+                feedback.classList.add('show-feedback');
+                goals++;
+                score += 10;
+                updateScore();
+                setTimeout(() => {
+                    feedback.classList.remove('show-feedback');
+                    if (goals >= 10 && score >= 100) {
+                        showChampion();
+                    } else {
+                        generateQuestion();
+                    }
+                }, 1000);
+            } else {
+                feedback.textContent = 'PARADA!';
+                feedback.classList.add('show-feedback');
+                score -= 5;
+                if (score < 0) score = 0;
+                updateScore();
+                setTimeout(() => {
+                    feedback.classList.remove('show-feedback');
+                    // Same question for retry
+                }, 1000);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = `Punts: ${score} | Gols: ${goals}`;
+        }
+
+        function showChampion() {
+            document.getElementById('champion').style.display = 'flex';
+            // Optional: Add logic to restart or close
+        }
+    </script>
+</body>
+</html>
